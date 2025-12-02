@@ -1,0 +1,432 @@
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendario dell'Avvento - Amore Mio ❤️</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #ffe4e1;
+            font-size: 1.2em;
+            margin-bottom: 30px;
+            font-style: italic;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .day-box {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.2);
+        }
+
+        .day-box.locked {
+            background: #f0f0f0;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .day-box.opened {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+        }
+
+        .day-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .day-box.locked .day-number {
+            color: #999;
+        }
+
+        .day-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #667eea;
+            background: none;
+            border: none;
+        }
+
+        .modal-day {
+            font-size: 2em;
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+
+        .german-phrase {
+            font-size: 1.3em;
+            color: #764ba2;
+            font-style: italic;
+            margin-bottom: 15px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .italian-translation {
+            font-size: 1.1em;
+            color: #666;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .love-message {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 1em;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .calendar-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                gap: 10px;
+            }
+
+            .modal-content {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎄 Calendario dell'Avvento 🎄</h1>
+        <div class="subtitle">Per la mia dolce Pasticcina ❤️</div>
+        
+        <div class="calendar-grid" id="calendar"></div>
+    </div>
+
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <button class="close-btn" onclick="closeModal()">×</button>
+            <div class="modal-day" id="modalDay"></div>
+            <img class="modal-image" id="modalImage" alt="Pasticcino dolce">
+            <div class="german-phrase" id="germanPhrase"></div>
+            <div class="italian-translation" id="italianTranslation"></div>
+            <div class="love-message" id="loveMessage"></div>
+        </div>
+    </div>
+
+    <script>
+        const messages = [
+            {
+                german: "Du bist süßer als jede Leckerei, die du jemals gebacken hast.",
+                italian: "Sei più dolce di qualsiasi delizia che tu abbia mai preparato.",
+                message: "Ogni giorno con te è come assaggiare il dessert più delizioso del mondo! ❤️",
+                image: "https://images.unsplash.com/photo-1519869325930-281384150729?w=600"
+            },
+            {
+                german: "Mein Herz schmilzt wie Schokolade in deiner Nähe.",
+                italian: "Il mio cuore si scioglie come cioccolato vicino a te.",
+                message: "Quando ti guardo, tutto il resto scompare, proprio come quando assaggi un dolce perfetto! 🍰",
+                image: "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=600"
+            },
+            {
+                german: "Du versüßt mir jeden Tag wie Honig ein Gebäck.",
+                italian: "Addolcisci ogni mio giorno come il miele un pasticcino.",
+                message: "La tua presenza è l'ingrediente segreto che rende la mia vita speciale! 🍯",
+                image: "https://images.unsplash.com/photo-1557925923-cd4648e211a0?w=600"
+            },
+            {
+                german: "Mit dir ist das Leben ein Fest voller süßer Momente.",
+                italian: "Con te la vita è una festa piena di momenti dolci.",
+                message: "Ogni attimo insieme è come mordere un macaron perfetto! 🎉",
+                image: "https://images.unsplash.com/photo-1569864358642-9d1684040f43?w=600"
+            },
+            {
+                german: "Deine Liebe ist die beste Zutat in meinem Leben.",
+                italian: "Il tuo amore è l'ingrediente migliore della mia vita.",
+                message: "Senza di te, la ricetta della mia felicità sarebbe incompleta! 💕",
+                image: "https://images.unsplash.com/photo-1486427944299-d1955d23e34d?w=600"
+            },
+            {
+                german: "Du bist mein Lieblingsdessert fürs Leben.",
+                italian: "Sei il mio dessert preferito per la vita.",
+                message: "E non smetterò mai di assaporare ogni momento con te! 🧁",
+                image: "https://images.unsplash.com/photo-1603532648955-039310d9ed75?w=600"
+            },
+            {
+                german: "Wie ein perfektes Croissant bringst du Freude in meinen Morgen.",
+                italian: "Come un croissant perfetto porti gioia al mio mattino.",
+                message: "Svegliarmi sapendo che ci sei tu è meglio di qualsiasi colazione! ☀️",
+                image: "https://images.unsplash.com/photo-1555507036-ab1f4038808a?w=600"
+            },
+            {
+                german: "Dein Lächeln ist süßer als Sahnetorte.",
+                italian: "Il tuo sorriso è più dolce di una torta alla panna.",
+                message: "E illumina le mie giornate più di mille candeline! 😊",
+                image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=600"
+            },
+            {
+                german: "Jeder Tag mit dir ist wie eine Pralinenschachtel voller Überraschungen.",
+                italian: "Ogni giorno con te è come una scatola di cioccolatini piena di sorprese.",
+                message: "E ogni sorpresa è più dolce della precedente! 🍫",
+                image: "https://images.unsplash.com/photo-1511381939415-e44015466834?w=600"
+            },
+            {
+                german: "Du bist das Sahnehäubchen auf meinem Leben.",
+                italian: "Sei la ciliegina sulla torta della mia vita.",
+                message: "Anzi, sei molto di più: sei l'intera torta! 🍒",
+                image: "https://images.unsplash.com/photo-1565958011703-44f9829ba187?w=600"
+            },
+            {
+                german: "Deine Umarmungen sind warm wie frisches Brot aus dem Ofen.",
+                italian: "I tuoi abbracci sono caldi come pane fresco dal forno.",
+                message: "E mi fanno sentire sempre a casa! 🤗",
+                image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600"
+            },
+            {
+                german: "Mit dir möchte ich jeden Moment genießen wie ein feines Gebäck.",
+                italian: "Con te voglio gustare ogni momento come un pasticcino raffinato.",
+                message: "Perché tu rendi tutto speciale e indimenticabile! ✨",
+                image: "https://images.unsplash.com/photo-1587241321921-91a834d82c4f?w=600"
+            },
+            {
+                german: "Du backst nicht nur Kuchen, du backst Glück in mein Herz.",
+                italian: "Non prepari solo torte, infornate felicità nel mio cuore.",
+                message: "E sei la migliore pasticcera di sentimenti che conosca! 💖",
+                image: "https://images.unsplash.com/photo-1563729784474-d77dbb933a9e?w=600"
+            },
+            {
+                german: "Wie Zucker und Mehl gehören wir zusammen.",
+                italian: "Come zucchero e farina stiamo insieme.",
+                message: "Siamo gli ingredienti perfetti per la ricetta dell'amore! 👫",
+                image: "https://images.unsplash.com/photo-1550617931-e17a7b70dce2?w=600"
+            },
+            {
+                german: "Deine Liebe lässt mein Herz aufgehen wie einen Hefeteig.",
+                italian: "Il tuo amore fa lievitare il mio cuore come un impasto.",
+                message: "E continua a crescere ogni giorno di più! 💗",
+                image: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600"
+            },
+            {
+                german: "Du bist meine liebste Zutat im Rezept des Lebens.",
+                italian: "Sei il mio ingrediente preferito nella ricetta della vita.",
+                message: "Quella che rende tutto più buono e significativo! 🌟",
+                image: "https://images.unsplash.com/photo-1517427294546-5aa121f68e8a?w=600"
+            },
+            {
+                german: "Mit dir ist jeder Tag so besonders wie Weihnachtsplätzchen.",
+                italian: "Con te ogni giorno è speciale come i biscotti di Natale.",
+                message: "E vorrei festeggiare ogni giorno con te! 🎄",
+                image: "https://images.unsplash.com/photo-1576618148400-f54bed99fcfd?w=600"
+            },
+            {
+                german: "Deine Augen funkeln wie Zuckerglasur im Licht.",
+                italian: "I tuoi occhi brillano come glassa di zucchero alla luce.",
+                message: "E mi ipnotizzano ogni volta che ti guardo! ✨",
+                image: "https://images.unsplash.com/photo-1614707267537-b85aaf00c4b7?w=600"
+            },
+            {
+                german: "Du machst mein Leben bunter als ein Regenbogenkuchen.",
+                italian: "Rendi la mia vita più colorata di una torta arcobaleno.",
+                message: "Ogni strato è un ricordo bellissimo che abbiamo creato insieme! 🌈",
+                image: "https://images.unsplash.com/photo-1588195538326-c5b1e5b80c47?w=600"
+            },
+            {
+                german: "Wie ein perfekter Marmorkuchen sind wir unterschiedlich, aber harmonisch.",
+                italian: "Come una perfetta torta marmorizzata siamo diversi ma armoniosi.",
+                message: "Le nostre differenze ci rendono ancora più speciali! 🖤🤍",
+                image: "https://images.unsplash.com/photo-1571115177098-24ec42ed204d?w=600"
+            },
+            {
+                german: "Dein Herz ist so warm wie frisch gebackene Kekse.",
+                italian: "Il tuo cuore è caldo come biscotti appena sfornati.",
+                message: "E lo sento sempre, anche quando siamo lontani! 💝",
+                image: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=600"
+            },
+            {
+                german: "Mit dir möchte ich alle Jahreszeiten genießen wie verschiedene Torten.",
+                italian: "Con te voglio godermi tutte le stagioni come torte diverse.",
+                message: "Perché ogni momento con te ha un sapore unico! 🍂",
+                image: "https://images.unsplash.com/photo-1606890737304-57a1ca8a5b62?w=600"
+            },
+            {
+                german: "Du bist mein süßes Geheimrezept für Glück.",
+                italian: "Sei la mia ricetta segreta per la felicità.",
+                message: "E non la condividerò mai con nessuno! 🤫❤️",
+                image: "https://images.unsplash.com/photo-1607478900766-efe13248b125?w=600"
+            },
+            {
+                german: "Wie Zimt und Zucker gehörst du zu meinem Leben.",
+                italian: "Come cannella e zucchero fai parte della mia vita.",
+                message: "Sei l'aroma che rende tutto più dolce! 🎁",
+                image: "https://images.unsplash.com/photo-1513116476489-7635e79feb27?w=600"
+            }
+        ];
+
+        const today = new Date();
+        const currentDay = today.getDate();
+        const currentMonth = today.getMonth();
+        const isDecember = currentMonth === 11;
+
+        function initCalendar() {
+            const calendar = document.getElementById('calendar');
+            
+            for (let i = 1; i <= 24; i++) {
+                const dayBox = document.createElement('div');
+                dayBox.className = 'day-box';
+                
+                const canOpen = isDecember && i <= currentDay;
+                const isOpened = localStorage.getItem(`day${i}`) === 'opened';
+                
+                if (!canOpen) {
+                    dayBox.classList.add('locked');
+                } else if (isOpened) {
+                    dayBox.classList.add('opened');
+                }
+                
+                dayBox.innerHTML = `
+                    <div class="day-icon">${canOpen ? (isOpened ? '🎁' : '🍰') : '🔒'}</div>
+                    <div class="day-number">${i}</div>
+                `;
+                
+                if (canOpen) {
+                    dayBox.onclick = () => openDay(i);
+                }
+                
+                calendar.appendChild(dayBox);
+            }
+        }
+
+        function openDay(day) {
+            const modal = document.getElementById('modal');
+            const message = messages[day - 1];
+            
+            document.getElementById('modalDay').textContent = `Tag ${day}`;
+            document.getElementById('modalImage').src = message.image;
+            document.getElementById('germanPhrase').textContent = `"${message.german}"`;
+            document.getElementById('italianTranslation').textContent = message.italian;
+            document.getElementById('loveMessage').textContent = message.message;
+            
+            modal.classList.add('active');
+            localStorage.setItem(`day${day}`, 'opened');
+            
+            const dayBox = document.querySelectorAll('.day-box')[day - 1];
+            dayBox.classList.add('opened');
+            dayBox.querySelector('.day-icon').textContent = '🎁';
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+        }
+
+        document.getElementById('modal').onclick = function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        };
+
+        initCalendar();
+    </script>
+</body>
+</html>
